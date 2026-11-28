@@ -18,10 +18,16 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT/scripts/lib/macos-bundle.sh"
 PROFILE="default"
 BINARY="$ROOT/target/release/captain"
 LOAD=1
 LABEL_PREFIX="dev.tantai.telegram-captain"
+BUNDLE_ID="dev.tantai.telegram-captain"
+BUNDLE_PATH="$HOME/Library/Application Support/telegram-captain/Telegram Captain.app"
+AGENT_EXEC="telegram-captain-agent"
+AGENT_BIN="$BUNDLE_PATH/Contents/MacOS/$AGENT_EXEC"
+ICON_SVG="$ROOT/scripts/assets/telegram-captain.svg"
 INSTALL_DIR="$HOME/.local/bin"
 LOG_DIR="$HOME/Library/Logs/telegram-captain"
 THROTTLE_SECS=30 # launchd waits this long between restarts
@@ -74,14 +80,21 @@ HELP
   exit 1
 fi
 
+build_agent_bundle "$BUNDLE_PATH" "$BUNDLE_ID" "Telegram Captain" "$AGENT_EXEC" "$ICON_SVG"
+
 cat > "$PLIST" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
   <key>Label</key><string>$LABEL</string>
+  <key>AssociatedBundleIdentifiers</key>
+  <array>
+    <string>$BUNDLE_ID</string>
+  </array>
   <key>ProgramArguments</key>
   <array>
+    <string>$AGENT_BIN</string>
     <string>$INSTALLED</string>
     <string>--profile</string><string>$PROFILE</string>
     <string>daemon</string>

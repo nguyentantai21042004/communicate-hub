@@ -12,11 +12,17 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT/scripts/lib/macos-bundle.sh"
 PROFILE="default"
 BINARY="$ROOT/target/release/captain"
 DRY=0
 UI=0
 LABEL="dev.tantai.comms-hub.bridge"
+BUNDLE_ID="dev.tantai.comms-hub"
+BUNDLE_PATH="$HOME/Library/Application Support/comms-hub/Comms Hub.app"
+AGENT_EXEC="comms-hub-agent"
+AGENT_BIN="$BUNDLE_PATH/Contents/MacOS/$AGENT_EXEC"
+ICON_SVG="$ROOT/scripts/assets/comms-hub.svg"
 LOG_DIR="$HOME/Library/Logs/comms-hub"
 THROTTLE_SECS=30
 # launchd starts agents with a minimal PATH, so the sidecar would not find `node` (nvm) or `ffmpeg`.
@@ -57,8 +63,13 @@ render_plist() {
 <plist version="1.0">
 <dict>
   <key>Label</key><string>$LABEL</string>
+  <key>AssociatedBundleIdentifiers</key>
+  <array>
+    <string>$BUNDLE_ID</string>
+  </array>
   <key>ProgramArguments</key>
   <array>
+    <string>$AGENT_BIN</string>
     <string>$BINARY</string>
     <string>--profile</string><string>$PROFILE</string>
 $COMMAND_ARGS
@@ -94,6 +105,7 @@ fi
 
 mkdir -p "$HOME/Library/LaunchAgents" "$LOG_DIR"
 chmod 700 "$LOG_DIR"
+build_agent_bundle "$BUNDLE_PATH" "$BUNDLE_ID" "Comms Hub" "$AGENT_EXEC" "$ICON_SVG"
 render_plist > "$PLIST"
 plutil -lint "$PLIST" >/dev/null
 echo "wrote $PLIST"
