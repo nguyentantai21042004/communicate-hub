@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Writes a launchd LaunchAgent for `captain hub run`.
+# Writes a launchd LaunchAgent for `comms-hub` (`--ui` dashboard or `--enable-zalo` bridge).
 #
-#   scripts/install-hub-agent.sh [--profile NAME] [--binary PATH] [--dry-run] [--ui]
+#   scripts/install-hub-agent.sh [--profile NAME] [--binary PATH] [--dry-run] [--ui | --enable-zalo | --uninstall]
 #
-# --ui writes the agent for the read-only dashboard (`ui serve --attach`, label
-# dev.tantai.comms-hub.ui) instead of the bridge.
+# Zalo bridge (`dev.tantai.comms-hub.bridge`) is temporarily disabled by default; pass
+# `--enable-zalo` to generate its LaunchAgent, `--ui` for the read-only dashboard
+# (`ui serve --attach`, label dev.tantai.comms-hub.ui), or `--uninstall` to unload and
+# remove the Zalo bridge plist.
 #
-# The label is dev.tantai.comms-hub.bridge. Logs go to ~/Library/Logs/comms-hub.
-# The script writes the plist and does not bootstrap it. --dry-run prints the plist
-# and the launchctl commands, and writes nothing. The owner runs launchctl.
+# Logs go to ~/Library/Logs/comms-hub. --dry-run prints the plist and launchctl commands
+# without writing files.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -17,6 +18,8 @@ PROFILE="default"
 BINARY="$ROOT/target/release/captain"
 DRY=0
 UI=0
+ENABLE_ZALO=0
+UNINSTALL=0
 LABEL="dev.tantai.comms-hub.bridge"
 BUNDLE_ID="dev.tantai.comms-hub"
 BUNDLE_PATH="$HOME/Library/Application Support/comms-hub/Comms Hub.app"
@@ -35,9 +38,24 @@ while [ $# -gt 0 ]; do
     --binary) BINARY="$2"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --ui) UI=1; shift ;;
+    --enable-zalo) ENABLE_ZALO=1; shift ;;
+    --uninstall) UNINSTALL=1; shift ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+
+DOMAIN="gui/$(id -u)"
+if [ "$UNINSTALL" -eq 1 ]; then
+  launchctl bootout "$DOMAIN/dev.tantai.comms-hub.bridge" 2>/dev/null || true
+  rm -f "$HOME/Library/LaunchAgents/dev.tantai.comms-hub.bridge.plist"
+  echo "removed dev.tantai.comms-hub.bridge"
+  exit 0
+fi
+
+if [ "$UI" -eq 0 ] && [ "$ENABLE_ZALO" -eq 0 ]; then
+  echo "zalo bridge is temporarily disabled; pass --ui for the dashboard or --enable-zalo to install the Zalo bridge" >&2
+  exit 0
+fi
 
 if [ "$UI" -eq 1 ]; then
   LABEL="dev.tantai.comms-hub.ui"

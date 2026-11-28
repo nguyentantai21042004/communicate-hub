@@ -17,10 +17,11 @@ use std::time::Duration;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 
 pub use error::{Error, Result};
-pub use messages::StoredMessage;
+pub use messages::{OutboxMessage, StoredMessage};
 pub use metrics::{MetricEvent, MetricKind};
 pub use tickets::{
-    NewTicket, PendingTicket, TicketDetail, TicketEvent, TicketFilter, TicketMessage, TicketRow,
+    DIRECTLY_ANSWERED, NewTicket, PendingTicket, TicketDetail, TicketEvent, TicketFilter,
+    TicketMessage, TicketRow,
 };
 
 const PRIVATE_FILE_MODE: u32 = 0o600;
@@ -65,6 +66,7 @@ impl Store {
             .map_err(io)?;
         let conn = Connection::open(path)?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
+        conn.pragma_update(None, "synchronous", "NORMAL")?;
         Self::init(conn)
     }
 

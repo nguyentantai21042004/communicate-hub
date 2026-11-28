@@ -165,6 +165,7 @@ fn init(mut conn: Connection, file_backed: bool) -> Result<Hub> {
     conn.pragma_update(None, "foreign_keys", true)?;
     if file_backed {
         conn.pragma_update(None, "journal_mode", "WAL")?;
+        conn.pragma_update(None, "synchronous", "NORMAL")?;
     }
     schema::migrate(&mut conn)?;
     Ok(Hub { conn })

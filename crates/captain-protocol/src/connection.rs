@@ -524,6 +524,12 @@ impl Protocol for Connection {
                 return Err(mapped);
             }
         };
+        // TELEGRAM: grammers can emit `ConnectionClosed` and reconnect its home sender internally
+        // without ending the update stream. Reopen `HomeLink` for this generation once an update
+        // arrives on the live connection so `send` and `ping` do not fail with `no open home sender`.
+        if !self.session.auth_key_conflict() {
+            let _ = self.home.set_open_if(generation);
+        }
         // grammers hands the update position to the session only when asked. Without this a
         // crash would replay everything since the last clean close; with it, at most what
         // arrived since the last periodic flush.

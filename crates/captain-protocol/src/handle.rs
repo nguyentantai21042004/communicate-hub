@@ -803,4 +803,20 @@ mod tests {
         assert!(link.is_open());
         assert_eq!(link.generation(), old + 1);
     }
+
+    #[test]
+    fn set_open_if_reopens_same_generation_after_close_but_not_retired() {
+        let link = HomeLink::new();
+        link.set_open();
+        let generation = link.generation();
+        link.close_if(generation);
+        assert!(!link.is_open());
+        assert!(link.set_open_if(generation));
+        assert!(link.is_open());
+
+        link.retire();
+        assert!(!link.is_open());
+        assert!(!link.set_open_if(generation));
+        assert!(!link.is_open());
+    }
 }
